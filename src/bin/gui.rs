@@ -115,6 +115,12 @@ levelbar block {
 .battery-bar block.filled {
     background: linear-gradient(to right, #b827fc, #2c16fa);
 }
+.thermal-bar block.filled {
+    background: linear-gradient(to right, #ffd200, #f7971e);
+}
+.power-bar block.filled {
+    background: linear-gradient(to right, #ff00cc, #333399);
+}
 
 .status-indicator {
     padding: 12px 20px;
@@ -407,7 +413,9 @@ struct CpuLabels {
     frequency: Option<Label>,
     epp: Option<Label>,
     cpus: Option<Label>,
+    temp: Option<Label>,
     freq_bar: Option<LevelBar>,
+    temp_bar: Option<LevelBar>,
 }
 
 #[derive(Default)]
@@ -416,7 +424,9 @@ struct BatteryLabels {
     capacity: Option<Label>,
     ac: Option<Label>,
     cycles: Option<Label>,
+    power: Option<Label>,
     battery_bar: Option<LevelBar>,
+    power_bar: Option<LevelBar>,
 }
 
 fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
@@ -444,6 +454,16 @@ fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
     labels.borrow_mut().freq_bar = Some(freq_bar);
     row += 1;
 
+    // Thermal bar
+    let temp_bar = LevelBar::new();
+    temp_bar.set_min_value(0.0);
+    temp_bar.set_max_value(100.0);
+    temp_bar.set_hexpand(true);
+    temp_bar.add_css_class("thermal-bar");
+    grid.attach(&temp_bar, 0, row, 2, 1);
+    labels.borrow_mut().temp_bar = Some(temp_bar);
+    row += 1;
+
     // Stats
     let stat_items = [
         ("Driver", "driver"),
@@ -451,6 +471,7 @@ fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
         ("Frequency", "frequency"),
         ("EPP", "epp"),
         ("Online CPUs", "cpus"),
+        ("Core Temp", "temp"),
     ];
 
     for (label_text, field) in stat_items {
@@ -470,6 +491,7 @@ fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
             "frequency" => labels.borrow_mut().frequency = Some(value),
             "epp" => labels.borrow_mut().epp = Some(value),
             "cpus" => labels.borrow_mut().cpus = Some(value),
+            "temp" => labels.borrow_mut().temp = Some(value),
             _ => {}
         }
 
@@ -505,11 +527,22 @@ fn create_battery_card(labels: Rc<RefCell<BatteryLabels>>) -> GtkBox {
     labels.borrow_mut().battery_bar = Some(battery_bar);
     row += 1;
 
+    // Power bar
+    let power_bar = LevelBar::new();
+    power_bar.set_min_value(0.0);
+    power_bar.set_max_value(65.0); // Assume 65W max for scale
+    power_bar.set_hexpand(true);
+    power_bar.add_css_class("power-bar");
+    grid.attach(&power_bar, 0, row, 2, 1);
+    labels.borrow_mut().power_bar = Some(power_bar);
+    row += 1;
+
     let stat_items = [
         ("Status", "status"),
         ("Capacity", "capacity"),
         ("AC Power", "ac"),
         ("Cycles", "cycles"),
+        ("Power Draw", "power"),
     ];
 
     for (label_text, field) in stat_items {
@@ -528,6 +561,7 @@ fn create_battery_card(labels: Rc<RefCell<BatteryLabels>>) -> GtkBox {
             "capacity" => labels.borrow_mut().capacity = Some(value),
             "ac" => labels.borrow_mut().ac = Some(value),
             "cycles" => labels.borrow_mut().cycles = Some(value),
+            "power" => labels.borrow_mut().power = Some(value),
             _ => {}
         }
 
@@ -567,6 +601,9 @@ fn refresh_stats(
             Err(_) => return, // Handle error gracefully
         };
 
+        // Run auto-scheduler
+        let _ = ps.scheduler().check_auto_switch(&status).await;
+
         // Update CPU stats
         let cpu_info = &status.cpu_info;
         let labels = cpu_labels.borrow();
@@ -590,6 +627,12 @@ fn refresh_stats(
             let cur = cpu_info.cur_freq_mhz.unwrap_or(0) as f64;
             let max = cpu_info.max_freq_mhz.unwrap_or(1) as f64;
             bar.set_value((cur / max) * 100.0);
+        }
+        if let Some(ref label) = labels.temp {
+            label.set_text(&format!("{:.1} °C", cpu_info.temp_c.unwrap_or(0.0)));
+        }
+        if let Some(ref bar) = labels.temp_bar {
+            bar.set_value(cpu_info.temp_c.unwrap_or(0.0) as f64);
         }
 
         // Update battery stats
@@ -615,6 +658,14 @@ fn refresh_stats(
         }
         if let Some(ref bar) = labels.battery_bar {
             bar.set_value(battery_info.capacity_percent.unwrap_or(0) as f64);
+        }
+        if let Some(ref label) = labels.power {
+            let watts = battery_info.power_now.unwrap_or(0) as f32 / 1_000_000.0;
+            label.set_text(&format!("{:.2} W", watts));
+        }
+        if let Some(ref bar) = labels.power_bar {
+            let watts = battery_info.power_now.unwrap_or(0) as f64 / 1_000_000.0;
+            bar.set_value(watts);
         }
 
         // Sync profile buttons

@@ -62,6 +62,8 @@ pub struct CpuInfo {
     pub boost_enabled: Option<bool>,
     /// Number of online CPUs
     pub online_cpus: u32,
+    /// CPU Temperature in Celsius
+    pub temp_c: Option<f32>,
 }
 
 impl CpuController {
@@ -93,6 +95,7 @@ impl CpuController {
             available_epp: self.read_available_epp(),
             boost_enabled: self.read_boost(),
             online_cpus: self.count_online_cpus(),
+            temp_c: self.read_temp(),
         })
     }
 
@@ -265,6 +268,43 @@ impl CpuController {
             }
         }
         count
+    }
+
+    fn read_temp(&self) -> Option<f32> {
+        let thermal_base = env::var("POWERSAUCE_THERMAL_BASE")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| PathBuf::from("/sys/class/thermal"));
+
+        if let Ok(entries) = fs::read_dir(&thermal_base) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let type_path = path.join("type");
+                if let Ok(thermal_type) = fs::read_to_string(&type_path) {
+                    let t = thermal_type.trim();
+                    // common x86 thermal zone names for package temperature
+                    if t == "x86_pkg_temp" || t == "pkg_temp" || t == "acpitz" || t == "k10temp" {
+                        let temp_path = path.join("temp");
+                        if let Ok(temp_str) = fs::read_to_string(&temp_path) {
+                            if let Ok(milli_c) = temp_str.trim().parse::<i32>() {
+                                return Some(milli_c as f32 / 1000.0);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback to k10temp (AMD) specifically if zone discovery fails
+        let k10_temp = PathBuf::from("/sys/class/hwmon/hwmon0/temp1_input");
+        if k10_temp.exists() {
+             if let Ok(temp_str) = fs::read_to_string(&k10_temp) {
+                if let Ok(milli_c) = temp_str.trim().parse::<i32>() {
+                    return Some(milli_c as f32 / 1000.0);
+                }
+             }
+        }
+
+        None
     }
 
     fn sysfs_base() -> PathBuf {

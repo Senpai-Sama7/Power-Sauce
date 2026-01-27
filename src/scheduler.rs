@@ -9,8 +9,8 @@ use crate::profile::PowerProfile;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// Minimum interval between profile changes (seconds).
-const HYSTERESIS_SECONDS: u64 = 5;
+use crate::config::Config;
+use std::process::Command;
 
 /// The scheduler manages profile changes with hysteresis.
 pub struct Scheduler {
@@ -22,6 +22,8 @@ pub struct Scheduler {
     last_profile: Mutex<Option<PowerProfile>>,
     /// Hysteresis duration
     hysteresis: Duration,
+    /// Configuration
+    config: Config,
 }
 
 impl std::fmt::Debug for Scheduler {
@@ -73,11 +75,15 @@ impl Scheduler {
             }
         };
 
+        let config = Config::load();
+        let hysteresis = Duration::from_secs(config.hysteresis_secs);
+
         Ok(Self {
             client,
             last_change: Mutex::new(None),
             last_profile: Mutex::new(None),
-            hysteresis: Duration::from_secs(HYSTERESIS_SECONDS),
+            hysteresis,
+            config,
         })
     }
 
@@ -139,6 +145,23 @@ impl Scheduler {
         // Apply the profile change
         client.set_active_profile(profile).await?;
 
+        // Send notification if enabled
+        if self.config.notifications {
+            let icon = match profile {
+                PowerProfile::PowerSaver => "battery-low",
+                PowerProfile::Balanced => "battery-good",
+                PowerProfile::Performance => "battery-full",
+            };
+            let _ = Command::new("notify-send")
+                .arg("-a")
+                .arg("PowerSauce")
+                .arg("-i")
+                .arg(icon)
+                .arg("Power Profile Changed")
+                .arg(format!("Switched to {}", profile))
+                .spawn();
+        }
+
         // Update state
         {
             let mut last_change = self.last_change.lock().map_err(|_| {
@@ -151,6 +174,31 @@ impl Scheduler {
                 PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string())
             })?;
             *last_profile = Some(profile);
+        }
+
+        Ok(())
+    }
+
+    /// Performs automatic profile switching based on configuration and system status.
+    pub async fn check_auto_switch(&self, status: &crate::SystemStatus) -> Result<()> {
+        if !self.config.auto_scheduler {
+            return Ok(());
+        }
+
+        let current = self.get_current_profile().await?;
+
+        // 1. Battery Protection (Switch to Power Saver if low)
+        if let Some(capacity) = status.battery_info.capacity_percent {
+            if capacity <= self.config.power_saver_threshold && current != PowerProfile::PowerSaver && !status.battery_info.ac_online {
+                return self.request_profile(PowerProfile::PowerSaver).await;
+            }
+        }
+
+        // 2. Thermal Protection (Throttling from Performance if too hot)
+        if let Some(temp) = status.cpu_info.temp_c {
+            if temp >= self.config.performance_temp_limit && current == PowerProfile::Performance {
+                return self.request_profile(PowerProfile::Balanced).await;
+            }
         }
 
         Ok(())
@@ -210,6 +258,7 @@ impl Scheduler {
             last_change: Mutex::new(None),
             last_profile: Mutex::new(None),
             hysteresis,
+            config: Config::default(),
         }
     }
 

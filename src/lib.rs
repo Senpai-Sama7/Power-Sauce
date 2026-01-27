@@ -14,6 +14,7 @@
 //! - [`dbus`] - D-Bus integration for power-profiles-daemon
 
 pub mod battery_manager;
+pub mod config;
 pub mod cpu_controller;
 pub mod dbus;
 pub mod error;
@@ -21,6 +22,7 @@ pub mod profile;
 pub mod scheduler;
 
 pub use battery_manager::BatteryManager;
+pub use config::Config;
 pub use cpu_controller::CpuController;
 pub use error::{PowerSauceError, Result};
 pub use profile::PowerProfile;
@@ -223,6 +225,9 @@ impl std::fmt::Display for SystemStatus {
         if let Some(epp) = &self.cpu_info.energy_perf_preference {
             writeln!(f, "║   EPP:         {:38} ║", epp)?;
         }
+        if let Some(temp) = self.cpu_info.temp_c {
+            writeln!(f, "║   Temperature: {:34.1} °C  ║", temp)?;
+        }
         writeln!(
             f,
             "╠══════════════════════════════════════════════════════╣"
@@ -257,6 +262,14 @@ impl std::fmt::Display for SystemStatus {
         }
         if let Some(cycles) = self.battery_info.cycle_count {
             writeln!(f, "║   Cycles:      {:38} ║", cycles)?;
+        }
+        if let Some(power_uw) = self.battery_info.power_now {
+            let watts = power_uw as f32 / 1_000_000.0;
+            writeln!(f, "║   Power Draw:  {:34.2} W   ║", watts)?;
+        }
+        if let Some(v_uw) = self.battery_info.voltage_now {
+            let volts = v_uw as f32 / 1_000_000.0;
+            writeln!(f, "║   Voltage:     {:34.2} V   ║", volts)?;
         }
         writeln!(
             f,

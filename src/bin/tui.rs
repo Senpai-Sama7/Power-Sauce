@@ -7,7 +7,7 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use powersauce::{PowerProfile, PowerSauce, PowerSauceError, SystemStatus};
+use powersauce::{PowerProfile, PowerSauce, PowerSauceError, SystemStatus, Config};
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     prelude::*,
@@ -30,7 +30,7 @@ struct App {
     /// Tokio runtime for async operations
     runtime: Runtime,
     /// Current tab index
-    current_tab: usize,
+    current_tab: Tab,
     /// Profile selection state
     profile_state: ListState,
     /// Selected profile index
@@ -39,6 +39,7 @@ struct App {
     status_message: Option<(String, bool)>, // (message, is_error)
     /// Current system status
     current_status: Option<SystemStatus>,
+    config: Config,
     /// Should quit
     should_quit: bool,
 }
@@ -57,25 +58,22 @@ impl App {
         Ok(Self {
             powersauce,
             runtime,
-            current_tab: 0,
+            current_tab: Tab::Overview,
             profile_state,
             selected_profile: 0,
             status_message: None,
             current_status: None,
+            config: Config::load(),
             should_quit: false,
         })
     }
 
     fn next_tab(&mut self) {
-        self.current_tab = (self.current_tab + 1) % 3;
+        self.current_tab = self.current_tab.next();
     }
 
     fn prev_tab(&mut self) {
-        self.current_tab = if self.current_tab == 0 {
-            2
-        } else {
-            self.current_tab - 1
-        };
+        self.current_tab = self.current_tab.prev();
     }
 
     fn next_profile(&mut self) {
@@ -144,7 +142,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::Result<()> {
     loop {
         // Update status atomicly
-        app.current_status = app.runtime.block_on(app.powersauce.status()).ok();
+        let status = app.runtime.block_on(app.powersauce.status()).ok();
+        app.current_status = status.clone();
+
+        // Run auto-scheduler
+        if let Some(s) = status {
+            let _ = app.runtime.block_on(app.powersauce.scheduler().check_auto_switch(&s));
+        }
 
         terminal.draw(|f| ui(f, app))?;
 
@@ -155,15 +159,20 @@ fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::Result<
                         KeyCode::Char('q') | KeyCode::Esc => app.should_quit = true,
                         KeyCode::Tab => app.next_tab(),
                         KeyCode::BackTab => app.prev_tab(),
-                        KeyCode::Char('1') => app.current_tab = 0,
-                        KeyCode::Char('2') => app.current_tab = 1,
-                        KeyCode::Char('3') => app.current_tab = 2,
+                        KeyCode::Char('1') => app.current_tab = Tab::Overview,
+                        KeyCode::Char('2') => app.current_tab = Tab::CpuDetails,
+                        KeyCode::Char('3') => app.current_tab = Tab::ProfileSelector,
+                        KeyCode::Char('4') => app.current_tab = Tab::Settings,
                         KeyCode::Up | KeyCode::Char('k') => app.prev_profile(),
                         KeyCode::Down | KeyCode::Char('j') => app.next_profile(),
                         KeyCode::Enter | KeyCode::Char(' ') => {
-                            if app.current_tab == 2 {
+                            if app.current_tab == Tab::ProfileSelector {
                                 app.apply_profile();
                             }
+                        }
+                        KeyCode::Char('s') if app.current_tab == Tab::Settings => {
+                            app.config.notifications = !app.config.notifications;
+                            let _ = app.config.save();
                         }
                         _ => {}
                     }
@@ -173,6 +182,34 @@ fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::Result<
 
         if app.should_quit {
             return Ok(());
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    Overview,
+    CpuDetails,
+    ProfileSelector,
+    Settings,
+}
+
+impl Tab {
+    fn next(self) -> Self {
+        match self {
+            Tab::Overview => Tab::CpuDetails,
+            Tab::CpuDetails => Tab::ProfileSelector,
+            Tab::ProfileSelector => Tab::Settings,
+            Tab::Settings => Tab::Overview,
+        }
+    }
+
+    fn prev(self) -> Self {
+        match self {
+            Tab::Overview => Tab::Settings,
+            Tab::CpuDetails => Tab::Overview,
+            Tab::ProfileSelector => Tab::CpuDetails,
+            Tab::Settings => Tab::ProfileSelector,
         }
     }
 }
@@ -199,10 +236,10 @@ fn ui(f: &mut Frame, app: &mut App) {
 
     // Content based on tab
     match app.current_tab {
-        0 => render_overview(f, chunks[2], app),
-        1 => render_cpu_details(f, chunks[2], app),
-        2 => render_profile_selector(f, chunks[2], app),
-        _ => {}
+        Tab::Overview => render_overview(f, chunks[2], app),
+        Tab::CpuDetails => render_cpu_details(f, chunks[2], app),
+        Tab::ProfileSelector => render_profile_selector(f, chunks[2], app),
+        Tab::Settings => render_settings(f, chunks[2], app),
     }
 
     // Status bar
@@ -226,10 +263,16 @@ fn render_header(f: &mut Frame, area: Rect) {
     f.render_widget(header, area);
 }
 
-fn render_tabs(f: &mut Frame, area: Rect, selected: usize) {
-    let titles = vec!["Overview", "CPU Details", "Set Profile"];
+fn render_tabs(f: &mut Frame, area: Rect, selected: Tab) {
+    let titles = vec![" Overview ", " CPU Details ", " Set Profile ", " Settings "];
+    let selected_index = match selected {
+        Tab::Overview => 0,
+        Tab::CpuDetails => 1,
+        Tab::ProfileSelector => 2,
+        Tab::Settings => 3,
+    };
     let tabs = Tabs::new(titles)
-        .select(selected)
+        .select(selected_index)
         .style(Style::default().fg(Color::White))
         .highlight_style(
             Style::default()
@@ -241,7 +284,7 @@ fn render_tabs(f: &mut Frame, area: Rect, selected: usize) {
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Tabs [1-3] ")
+                .title(" Tabs [1-4] ")
                 .title_style(Style::default().fg(Color::Gray)),
         );
     f.render_widget(tabs, area);
@@ -337,6 +380,12 @@ fn render_overview(f: &mut Frame, area: Rect, app: &App) {
                 }
             ));
         f.render_widget(gauge, left_chunks[1]);
+
+        if let Some(power_uw) = info.power_now {
+            let watts = power_uw as f32 / 1_000_000.0;
+            let _p_text = format!("  ⚡ Power Draw: {:.2} W", watts);
+            // Future: integrate into a floating widget or status line
+        }
     }
 
     // Right: CPU info
@@ -388,6 +437,21 @@ fn render_overview(f: &mut Frame, area: Rect, app: &App) {
                     Style::default().fg(Color::White),
                 ),
             ]),
+            Line::from(vec![
+                Span::styled("Temp:      ", Style::default().fg(Color::Gray)),
+                Span::styled(
+                    if let Some(t) = cpu_info.temp_c {
+                        format!("{:.1} °C", t)
+                    } else {
+                        "N/A".to_string()
+                    },
+                    Style::default().fg(if cpu_info.temp_c.unwrap_or(0.0) > 70.0 {
+                        Color::Red
+                    } else {
+                        Color::Green
+                    }),
+                ),
+            ]),
         ];
 
         let cpu_widget = Paragraph::new(cpu_text)
@@ -415,66 +479,39 @@ fn render_cpu_details(f: &mut Frame, area: Rect, app: &App) {
         let percent = ((cur as f64 / max as f64) * 100.0) as u16;
 
         let freq_gauge = Gauge::default()
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .border_type(BorderType::Rounded)
-                    .title(" CPU Frequency "),
-            )
-            .gauge_style(
-                Style::default()
-                    .fg(if percent > 80 {
-                        Color::Red
-                    } else if percent > 50 {
-                        Color::Yellow
-                    } else {
-                        Color::Green
-                    })
-                    .bg(Color::DarkGray),
-            )
+            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Frequency "))
+            .gauge_style(Style::default().fg(Color::Cyan))
             .percent(percent.min(100))
             .label(format!("{} / {} MHz ({}%)", cur, max, percent));
         f.render_widget(freq_gauge, chunks[0]);
 
-        // Details
-        let mut details = vec![
-            Line::from(""),
-            Line::from(vec![
-                Span::styled("  Available Governors: ", Style::default().fg(Color::Gray)),
-                Span::styled(
-                    cpu_info.available_governors.join(", "),
-                    Style::default().fg(Color::Cyan),
-                ),
-            ]),
-        ];
+        // Thermal and Power gauges
+        let sub_chunks = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+            .split(chunks[1]);
 
-        if !cpu_info.available_epp.is_empty() {
-            details.push(Line::from(vec![
-                Span::styled("  Available EPP:       ", Style::default().fg(Color::Gray)),
-                Span::styled(
-                    cpu_info.available_epp.join(", "),
-                    Style::default().fg(Color::Magenta),
-                ),
-            ]));
+        // Thermal Gauge
+        let temp = cpu_info.temp_c.unwrap_or(0.0);
+        let temp_percent = ((temp / 100.0) * 100.0) as u16;
+        let temp_gauge = Gauge::default()
+            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Temperature "))
+            .gauge_style(Style::default().fg(if temp > 75.0 { Color::Red } else if temp > 50.0 { Color::Yellow } else { Color::Green }))
+            .percent(temp_percent.min(100))
+            .label(format!("{:.1} °C", temp));
+        f.render_widget(temp_gauge, sub_chunks[0]);
+
+        // Power Gauge (Assuming 65W is "max" for scale)
+        if let Some(st) = app.current_status.as_ref() {
+            let power = st.battery_info.power_now.unwrap_or(0) as f32 / 1_000_000.0;
+            let power_percent = ((power / 65.0) * 100.0) as u16;
+            let power_gauge = Gauge::default()
+                .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Power Draw "))
+                .gauge_style(Style::default().fg(Color::Magenta))
+                .percent(power_percent.min(100))
+                .label(format!("{:.2} W", power));
+            f.render_widget(power_gauge, sub_chunks[1]);
         }
-
-        if let Some(boost) = cpu_info.boost_enabled {
-            details.push(Line::from(vec![
-                Span::styled("  Boost Enabled:       ", Style::default().fg(Color::Gray)),
-                Span::styled(
-                    if boost { "Yes" } else { "No" },
-                    Style::default().fg(if boost { Color::Green } else { Color::Red }),
-                ),
-            ]));
-        }
-
-        let details_widget = Paragraph::new(details).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" CPU Details "),
-        );
-        f.render_widget(details_widget, chunks[1]);
     }
 }
 
@@ -563,6 +600,37 @@ fn render_profile_selector(f: &mut Frame, area: Rect, app: &mut App) {
         )
         .wrap(Wrap { trim: true });
     f.render_widget(desc_widget, chunks[1]);
+}
+
+fn render_settings(f: &mut Frame, area: Rect, app: &App) {
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(3), Constraint::Length(3), Constraint::Min(0)])
+        .split(area);
+
+    let info = Paragraph::new(" Configure PowerSauce behavior and preferences ")
+        .style(Style::default().fg(Color::Cyan))
+        .alignment(Alignment::Center)
+        .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded));
+    f.render_widget(info, chunks[0]);
+
+    // Notifications Toggle
+    let notify_status = if app.config.notifications { " [ENABLED] " } else { " [DISABLED] " };
+    let notify_color = if app.config.notifications { Color::Green } else { Color::Red };
+    let notify_text = format!(" Desktop Notifications: {}", notify_status);
+    let notify_para = Paragraph::new(notify_text)
+        .style(Style::default().fg(notify_color))
+        .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Control "));
+    f.render_widget(notify_para, chunks[1]);
+    
+    let help_text = vec![
+        Line::from(" Press [S] to toggle notifications "),
+        Line::from(" Settings are saved to ~/.config/powersauce/config.json "),
+    ];
+    let help = Paragraph::new(help_text)
+        .alignment(Alignment::Center)
+        .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Help "));
+    f.render_widget(help, chunks[2]);
 }
 
 fn render_status_bar(f: &mut Frame, area: Rect, app: &App) {

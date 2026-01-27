@@ -141,14 +141,21 @@ impl BatteryManager {
                 Self::read_string(path, "health"),
                 Self::read_string(path, "technology"),
                 Self::read_u32(path, "cycle_count"),
-                Self::read_u64(path, "energy_now").or_else(|| {
-                    // Some systems use charge_now instead
-                    Self::read_u64(path, "charge_now")
-                }),
+                Self::read_u64(path, "energy_now").or_else(|| Self::read_u64(path, "charge_now")),
                 Self::read_u64(path, "energy_full").or_else(|| Self::read_u64(path, "charge_full")),
                 Self::read_u64(path, "energy_full_design")
                     .or_else(|| Self::read_u64(path, "charge_full_design")),
-                Self::read_u64(path, "power_now").or_else(|| Self::read_u64(path, "current_now")),
+                {
+                    let p_now = Self::read_u64(path, "power_now");
+                    let c_now = Self::read_u64(path, "current_now");
+                    let v_now = Self::read_u64(path, "voltage_now");
+                    
+                    match (p_now, c_now, v_now) {
+                        (Some(p), _, _) => Some(p),
+                        (None, Some(c), Some(v)) => Some((c * v) / 1_000_000), // µA * µV / 1_000_000 = µW
+                        _ => None,
+                    }
+                },
                 Self::read_u64(path, "voltage_now"),
             )
         } else {
