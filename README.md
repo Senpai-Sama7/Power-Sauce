@@ -33,11 +33,8 @@ sudo apt update && sudo apt install build-essential pkg-config libgtk-4-dev libg
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/powersauce.git
-cd powersauce
-
-# Build everything (CLI, TUI, GUI)
-cargo build --release --all-features
+git clone https://github.com/senpai-sama7/Power-Sauce.git
+cd Power-Sauce
 
 # Install with script (handles desktop integration)
 ./install.sh
@@ -122,6 +119,16 @@ If you have Docker installed, you can create a standalone, 1-click launchable Ap
 ```
 
 The resulting `.AppImage` will be placed in the `dist/` directory.
+
+### Debian Package
+
+Build a `.deb` package locally:
+
+```bash
+./packaging/build-deb.sh
+```
+
+The resulting `.deb` will be placed in the `dist/` directory.
 
 ## Power Profiles
 
@@ -216,3 +223,8 @@ Contributions are welcome! Please ensure:
 - All tests pass with `cargo test`
 - Public APIs have doc comments (`///`)
 - Safe Rust only (no `unsafe` without justification)
+
+## Community & Security
+
+- Code of Conduct: `CODE_OF_CONDUCT.md`
+- Security policy: `SECURITY.md`

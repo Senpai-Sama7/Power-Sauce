@@ -2,13 +2,10 @@
 //!
 //! A modern, native Linux desktop application for power management.
 
-use gio::prelude::*;
-use glib::clone;
 use gtk4::prelude::*;
 use gtk4::{
-    gdk, gio, glib, Align, Application, ApplicationWindow, Box as GtkBox, Button,
-    CssProvider, Grid, Label, LevelBar, Orientation, ProgressBar, Separator,
-    Stack, StackSidebar, StyleContext,
+    gdk, glib, Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Grid,
+    Label, LevelBar, Orientation,
 };
 use powersauce::{PowerProfile, PowerSauce};
 use std::cell::RefCell;
@@ -17,7 +14,7 @@ use std::sync::Arc;
 use tokio::runtime::Runtime;
 use tokio::sync::Mutex;
 
-const APP_ID: &str = "io.github.powersauce";
+const APP_ID: &str = "io.github.senpai_sama7.powersauce";
 const CSS: &str = r#"
 window {
     background-color: #1a1a2e;
@@ -161,9 +158,7 @@ levelbar block.filled {
 "#;
 
 fn main() -> glib::ExitCode {
-    let app = Application::builder()
-        .application_id(APP_ID)
-        .build();
+    let app = Application::builder().application_id(APP_ID).build();
 
     app.connect_startup(|_| load_css());
     app.connect_activate(build_ui);
@@ -175,7 +170,7 @@ fn load_css() {
     let provider = CssProvider::new();
     provider.load_from_data(CSS);
 
-    StyleContext::add_provider_for_display(
+    gtk4::style_context_add_provider_for_display(
         &gdk::Display::default().expect("Could not get default display"),
         &provider,
         gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -212,7 +207,7 @@ fn build_ui(app: &Application) {
             return;
         }
     };
-    
+
     // Initialize PowerSauce
     let powersauce = match runtime.block_on(async { PowerSauce::new().await }) {
         Ok(ps) => Arc::new(Mutex::new(ps)),
@@ -247,11 +242,8 @@ fn build_ui(app: &Application) {
     let status_label = Rc::new(status_label);
 
     // Profile section
-    let (profile_section, profile_buttons) = create_profile_section(
-        powersauce.clone(),
-        runtime.clone(),
-        status_label.clone(),
-    );
+    let (profile_section, profile_buttons) =
+        create_profile_section(powersauce.clone(), runtime.clone(), status_label.clone());
     content.append(&profile_section);
 
     // Stats cards
@@ -263,8 +255,6 @@ fn build_ui(app: &Application) {
     // Create refreshable labels
     let cpu_labels = Rc::new(RefCell::new(CpuLabels::default()));
     let battery_labels = Rc::new(RefCell::new(BatteryLabels::default()));
-    let profile_label = Rc::new(RefCell::new(None::<Label>));
-
     let cpu_card = create_cpu_card(cpu_labels.clone());
     let battery_card = create_battery_card(battery_labels.clone());
 
@@ -288,12 +278,26 @@ fn build_ui(app: &Application) {
     let status_label_clone = status_label.clone();
 
     glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
-        refresh_stats(&ps_clone, &rt_clone, &cpu_labels_clone, &battery_labels_clone, &profile_buttons_clone, &status_label_clone);
+        refresh_stats(
+            &ps_clone,
+            &rt_clone,
+            &cpu_labels_clone,
+            &battery_labels_clone,
+            &profile_buttons_clone,
+            &status_label_clone,
+        );
         glib::ControlFlow::Continue
     });
 
     // Initial refresh
-    refresh_stats(&powersauce, &runtime, &cpu_labels, &battery_labels, &profile_buttons, &status_label);
+    refresh_stats(
+        &powersauce,
+        &runtime,
+        &cpu_labels,
+        &battery_labels,
+        &profile_buttons,
+        &status_label,
+    );
 
     window.present();
 }
@@ -341,9 +345,24 @@ fn create_profile_section(
     });
 
     let profiles = [
-        ("🔋 Power Saver", "Maximum battery life", PowerProfile::PowerSaver, "profile-power-saver"),
-        ("⚖️ Balanced", "Balance performance & power", PowerProfile::Balanced, "profile-balanced"),
-        ("🚀 Performance", "Maximum performance", PowerProfile::Performance, "profile-performance"),
+        (
+            "🔋 Power Saver",
+            "Maximum battery life",
+            PowerProfile::PowerSaver,
+            "profile-power-saver",
+        ),
+        (
+            "⚖️ Balanced",
+            "Balance performance & power",
+            PowerProfile::Balanced,
+            "profile-balanced",
+        ),
+        (
+            "🚀 Performance",
+            "Maximum performance",
+            PowerProfile::Performance,
+            "profile-performance",
+        ),
     ];
 
     let buttons: Rc<RefCell<Vec<Button>>> = Rc::new(RefCell::new(Vec::new()));
@@ -362,7 +381,7 @@ fn create_profile_section(
         btn_content.append(&btn_desc);
         button.set_child(Some(&btn_content));
 
-        if current_profile.map_or(false, |p| p == profile) {
+        if current_profile == Some(profile) {
             button.add_css_class("active");
         }
 
@@ -611,7 +630,11 @@ fn refresh_stats(
             label.set_text(&format!("{}%", cap));
         }
         if let Some(ref label) = labels.ac {
-            label.set_text(if battery_info.ac_online { "Connected" } else { "Disconnected" });
+            label.set_text(if battery_info.ac_online {
+                "Connected"
+            } else {
+                "Disconnected"
+            });
         }
         if let Some(ref label) = labels.cycles {
             label.set_text(&format!("{}", battery_info.cycle_count.unwrap_or(0)));
@@ -623,8 +646,12 @@ fn refresh_stats(
         // Sync profile buttons
         if let Some(current_profile) = status.current_profile {
             let buttons = profile_buttons.borrow();
-            let profiles = [PowerProfile::PowerSaver, PowerProfile::Balanced, PowerProfile::Performance];
-            
+            let profiles = [
+                PowerProfile::PowerSaver,
+                PowerProfile::Balanced,
+                PowerProfile::Performance,
+            ];
+
             for (i, btn) in buttons.iter().enumerate() {
                 if i < profiles.len() {
                     if profiles[i] == current_profile {
@@ -642,10 +669,10 @@ fn refresh_stats(
             status_label.add_css_class("status-error");
             status_label.set_text(&format!("● Daemon Error: {}", err));
         } else if status_label.has_css_class("status-error") {
-             // Clear error if daemon is back
-             status_label.remove_css_class("status-error");
-             status_label.add_css_class("status-text");
-             status_label.set_text("● Daemon Connected");
+            // Clear error if daemon is back
+            status_label.remove_css_class("status-error");
+            status_label.add_css_class("status-text");
+            status_label.set_text("● Daemon Connected");
         }
     });
 }

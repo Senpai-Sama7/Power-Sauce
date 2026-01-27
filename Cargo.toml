@@ -3,9 +3,10 @@ name = "powersauce"
 version = "0.1.0"
 edition = "2021"
 description = "A Linux CLI tool for CPU performance and battery management"
-authors = ["PowerSauce Contributors"]
+authors = ["Senpai-sama7 <https://github.com/senpai-sama7>"]
 license = "MIT"
-repository = "https://github.com/example/powersauce"
+repository = "https://github.com/senpai-sama7/Power-Sauce"
+documentation = "https://github.com/senpai-sama7/Power-Sauce"
 keywords = ["linux", "power", "battery", "cpu", "performance"]
 categories = ["command-line-utilities", "hardware-support"]
 
