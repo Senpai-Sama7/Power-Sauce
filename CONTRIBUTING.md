@@ -27,7 +27,9 @@ First off, thank you for considering contributing to PowerSauce! It's people lik
 
 ## Development Environment
 
+
 You'll need:
+
 - Rust (latest stable)
 - `pkg-config`, `libgtk-4-dev`, `libgraphene-1.0-dev`, `libdbus-1-dev`
 - Docker (optional, for building the AppImage)
