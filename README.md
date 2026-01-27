@@ -1,15 +1,29 @@
-# PowerSauce
+<p align="center">
+  <img src="assets/logo.png" width="200" alt="PowerSauce Logo">
+</p>
 
-A minimal, modular Rust CLI for Linux power management that gives users fine-grained control over CPU performance and battery usage while integrating with the modern Ubuntu power stack.
+# PowerSauce ⚡
 
-## Features
+[![Rust](https://img.shields.io/badge/rust-v1.75+-orange.svg)](https://www.rust-lang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/Senpai-Sama7/Power-Sauce/actions/workflows/ci.yml/badge.svg)](https://github.com/Senpai-Sama7/Power-Sauce/actions/workflows/ci.yml)
+[![Platform](https://img.shields.io/badge/platform-linux-lightgrey.svg)](https://www.linux.org)
 
-- **Power Profile Management**: Query and set power profiles via power-profiles-daemon
-- **Multiple Interfaces**: CLI, TUI (Terminal), and GUI (Native GTK4)
-- **CPU Monitoring**: View CPU governor, frequencies, and driver info (amd_pstate support)
-- **Battery Status**: Monitor battery capacity, health, charging status, and AC connection
-- **Hysteresis Protection**: Prevents profile thrashing with debounce mechanism
-- **Safe Rust**: No unsafe code, proper error handling throughout
+**PowerSauce** is a premium, high-performance Linux power management suite designed to squeeze every drop of efficiency out of your mobile workstation. It provides a unified interface for frequency scaling, EPP policies, and battery health monitoring.
+
+<p align="center">
+  <img src="assets/dashboard.png" width="800" alt="PowerSauce Dashboard Concept">
+</p>
+
+---
+
+## ✨ Features
+
+- **🚀 Triple-Threat Interface**: Seamlessly switch between CLI, TUI, and a native GTK4/Adwaita GUI.
+- **🔋 Intelligent Scheduling**: Automatic profile switching based on AC state with built-in hysteresis.
+- **⚡ EPP Fine-Tuning**: Precision control over `amd_pstate` Energy Performance Preference.
+- **🧠 Hysteresis Engine**: Prevents rapid "flapping" of power states during transient loads.
+- **📦 Zero-Dependency Packaging**: Easy deployment via standalone AppImage or native `.deb` builds.
 
 ## Requirements
 
@@ -65,7 +79,6 @@ powersauce-tui
 powersauce status
 ```
 
-
 Output:
 ```text
 ╔══════════════════════════════════════════════════════╗
@@ -93,7 +106,7 @@ Output:
 ```
 
 
-**Set Power Profile**
+### Set Power Profile
 
 ```bash
 powersauce set-profile balanced
@@ -103,7 +116,7 @@ powersauce set-profile power-saver
 
 
 
-**Help**
+### Help
 
 ```bash
 powersauce help
