@@ -22,7 +22,7 @@ zbus = { version = "4", default-features = false, features = ["tokio"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }
 
 # Error handling
-thiserror = "1"
+thiserror = "2"
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
