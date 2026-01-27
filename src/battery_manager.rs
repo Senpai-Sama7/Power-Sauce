@@ -122,42 +122,54 @@ impl BatteryManager {
     /// Returns comprehensive battery and power supply information.
     pub fn get_info(&self) -> Result<BatteryInfo> {
         let ac_online = self.is_ac_online();
-        
-        let (capacity_percent, status, health, technology, cycle_count, 
-             energy_now, energy_full, energy_full_design, power_now, voltage_now) = 
-            if let Some(ref path) = self.battery_path {
-                (
-                    Self::read_u32(path, "capacity").map(|v| v.min(100) as u8),
-                    Self::read_status(path),
-                    Self::read_string(path, "health"),
-                    Self::read_string(path, "technology"),
-                    Self::read_u32(path, "cycle_count"),
-                    Self::read_u64(path, "energy_now").or_else(|| {
-                        // Some systems use charge_now instead
-                        Self::read_u64(path, "charge_now")
-                    }),
-                    Self::read_u64(path, "energy_full").or_else(|| {
-                        Self::read_u64(path, "charge_full")
-                    }),
-                    Self::read_u64(path, "energy_full_design").or_else(|| {
-                        Self::read_u64(path, "charge_full_design")
-                    }),
-                    Self::read_u64(path, "power_now").or_else(|| {
-                        Self::read_u64(path, "current_now")
-                    }),
-                    Self::read_u64(path, "voltage_now"),
-                )
-            } else {
-                (None, BatteryStatus::Unknown, None, None, None, None, None, None, None, None)
-            };
+
+        let (
+            capacity_percent,
+            status,
+            health,
+            technology,
+            cycle_count,
+            energy_now,
+            energy_full,
+            energy_full_design,
+            power_now,
+            voltage_now,
+        ) = if let Some(ref path) = self.battery_path {
+            (
+                Self::read_u32(path, "capacity").map(|v| v.min(100) as u8),
+                Self::read_status(path),
+                Self::read_string(path, "health"),
+                Self::read_string(path, "technology"),
+                Self::read_u32(path, "cycle_count"),
+                Self::read_u64(path, "energy_now").or_else(|| {
+                    // Some systems use charge_now instead
+                    Self::read_u64(path, "charge_now")
+                }),
+                Self::read_u64(path, "energy_full").or_else(|| Self::read_u64(path, "charge_full")),
+                Self::read_u64(path, "energy_full_design")
+                    .or_else(|| Self::read_u64(path, "charge_full_design")),
+                Self::read_u64(path, "power_now").or_else(|| Self::read_u64(path, "current_now")),
+                Self::read_u64(path, "voltage_now"),
+            )
+        } else {
+            (
+                None,
+                BatteryStatus::Unknown,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+        };
 
         // Calculate time estimates
-        let time_to_empty_min = Self::calculate_time_to_empty(
-            energy_now, power_now, status
-        );
-        let time_to_full_min = Self::calculate_time_to_full(
-            energy_now, energy_full, power_now, status
-        );
+        let time_to_empty_min = Self::calculate_time_to_empty(energy_now, power_now, status);
+        let time_to_full_min =
+            Self::calculate_time_to_full(energy_now, energy_full, power_now, status);
 
         Ok(BatteryInfo {
             ac_online,
@@ -190,9 +202,9 @@ impl BatteryManager {
 
     /// Returns the current battery capacity as a percentage.
     pub fn capacity(&self) -> Option<u8> {
-        self.battery_path.as_ref().and_then(|path| {
-            Self::read_u32(path, "capacity").map(|v| v.min(100) as u8)
-        })
+        self.battery_path
+            .as_ref()
+            .and_then(|path| Self::read_u32(path, "capacity").map(|v| v.min(100) as u8))
     }
 
     /// Returns true if a battery is present.
@@ -203,11 +215,11 @@ impl BatteryManager {
     /// Returns battery health as a percentage of design capacity.
     pub fn health_percent(&self) -> Option<u8> {
         let path = self.battery_path.as_ref()?;
-        let full = Self::read_u64(path, "energy_full")
-            .or_else(|| Self::read_u64(path, "charge_full"))?;
+        let full =
+            Self::read_u64(path, "energy_full").or_else(|| Self::read_u64(path, "charge_full"))?;
         let design = Self::read_u64(path, "energy_full_design")
             .or_else(|| Self::read_u64(path, "charge_full_design"))?;
-        
+
         if design > 0 {
             Some(((full * 100) / design).min(100) as u8)
         } else {
@@ -247,7 +259,7 @@ impl BatteryManager {
         let mut adapters = Vec::new();
         let base_path = Self::sysfs_base();
         let power_supply = Path::new(&base_path);
-        
+
         if !power_supply.exists() {
             return adapters;
         }

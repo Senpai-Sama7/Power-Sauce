@@ -128,7 +128,8 @@ impl CpuController {
         fs::write(&path, governor).map_err(|e| {
             if e.kind() == std::io::ErrorKind::PermissionDenied {
                 PowerSauceError::NotSupported(
-                    "Setting governor requires root privileges. Use power-profiles-daemon instead.".to_string()
+                    "Setting governor requires root privileges. Use power-profiles-daemon instead."
+                        .to_string(),
                 )
             } else {
                 PowerSauceError::Io(e)
@@ -204,15 +205,18 @@ impl CpuController {
     }
 
     fn read_cur_freq(&self) -> Option<u32> {
-        self.read_sysfs_u32("scaling_cur_freq").map(|khz| khz / 1000)
+        self.read_sysfs_u32("scaling_cur_freq")
+            .map(|khz| khz / 1000)
     }
 
     fn read_min_freq(&self) -> Option<u32> {
-        self.read_sysfs_u32("scaling_min_freq").map(|khz| khz / 1000)
+        self.read_sysfs_u32("scaling_min_freq")
+            .map(|khz| khz / 1000)
     }
 
     fn read_max_freq(&self) -> Option<u32> {
-        self.read_sysfs_u32("scaling_max_freq").map(|khz| khz / 1000)
+        self.read_sysfs_u32("scaling_max_freq")
+            .map(|khz| khz / 1000)
     }
 
     fn read_epp(&self) -> Option<String> {
@@ -231,7 +235,7 @@ impl CpuController {
         if let Ok(content) = fs::read_to_string(&boost_path) {
             return Some(content.trim() == "1");
         }
-        
+
         // amd_pstate boost
         let amd_boost = self.base_path.join("amd_pstate/cpb_boost");
         if let Ok(content) = fs::read_to_string(&amd_boost) {
@@ -254,7 +258,8 @@ impl CpuController {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name_str = name.to_string_lossy();
-                if name_str.starts_with("cpu") && name_str[3..].chars().all(|c| c.is_ascii_digit()) {
+                if name_str.starts_with("cpu") && name_str[3..].chars().all(|c| c.is_ascii_digit())
+                {
                     count += 1;
                 }
             }

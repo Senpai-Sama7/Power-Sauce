@@ -35,7 +35,10 @@ impl PowerProfilesClient {
         let connection = Connection::system().await?;
         let proxy = PowerProfilesProxy::new(&connection).await?;
         proxy.active_profile().await.map_err(|e| {
-            PowerSauceError::DaemonUnavailable(format!("power-profiles-daemon not responding: {}", e))
+            PowerSauceError::DaemonUnavailable(format!(
+                "power-profiles-daemon not responding: {}",
+                e
+            ))
         })?;
         Ok(Self { connection })
     }
@@ -52,9 +55,12 @@ impl PowerProfilesClient {
     /// Sets the active power profile.
     pub async fn set_active_profile(&self, profile: PowerProfile) -> Result<()> {
         let proxy = PowerProfilesProxy::new(&self.connection).await?;
-        proxy.set_active_profile(profile.as_dbus_str()).await.map_err(|e| {
-            PowerSauceError::DaemonUnavailable(format!("Failed to set profile: {}", e))
-        })
+        proxy
+            .set_active_profile(profile.as_dbus_str())
+            .await
+            .map_err(|e| {
+                PowerSauceError::DaemonUnavailable(format!("Failed to set profile: {}", e))
+            })
     }
 
     /// Checks if daemon is available.

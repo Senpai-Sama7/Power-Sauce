@@ -140,10 +140,22 @@ mod tests {
 
     #[test]
     fn test_profile_from_str() {
-        assert_eq!(PowerProfile::from_str("power-saver").unwrap(), PowerProfile::PowerSaver);
-        assert_eq!(PowerProfile::from_str("balanced").unwrap(), PowerProfile::Balanced);
-        assert_eq!(PowerProfile::from_str("performance").unwrap(), PowerProfile::Performance);
-        assert_eq!(PowerProfile::from_str("BALANCED").unwrap(), PowerProfile::Balanced);
+        assert_eq!(
+            PowerProfile::from_str("power-saver").unwrap(),
+            PowerProfile::PowerSaver
+        );
+        assert_eq!(
+            PowerProfile::from_str("balanced").unwrap(),
+            PowerProfile::Balanced
+        );
+        assert_eq!(
+            PowerProfile::from_str("performance").unwrap(),
+            PowerProfile::Performance
+        );
+        assert_eq!(
+            PowerProfile::from_str("BALANCED").unwrap(),
+            PowerProfile::Balanced
+        );
         assert!(PowerProfile::from_str("invalid").is_err());
     }
 
@@ -164,16 +176,28 @@ mod tests {
     #[test]
     fn test_recommend() {
         // On AC: balanced
-        assert_eq!(PowerProfile::recommend(true, Some(50)), PowerProfile::Balanced);
-        
+        assert_eq!(
+            PowerProfile::recommend(true, Some(50)),
+            PowerProfile::Balanced
+        );
+
         // Low battery: power saver
-        assert_eq!(PowerProfile::recommend(false, Some(15)), PowerProfile::PowerSaver);
-        
+        assert_eq!(
+            PowerProfile::recommend(false, Some(15)),
+            PowerProfile::PowerSaver
+        );
+
         // Mid battery: balanced
-        assert_eq!(PowerProfile::recommend(false, Some(40)), PowerProfile::Balanced);
-        
+        assert_eq!(
+            PowerProfile::recommend(false, Some(40)),
+            PowerProfile::Balanced
+        );
+
         // Unknown battery on battery: conservative
-        assert_eq!(PowerProfile::recommend(false, None), PowerProfile::PowerSaver);
+        assert_eq!(
+            PowerProfile::recommend(false, None),
+            PowerProfile::PowerSaver
+        );
     }
 
     #[test]

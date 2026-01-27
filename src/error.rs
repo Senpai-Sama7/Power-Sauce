@@ -88,8 +88,14 @@ mod tests {
 
     #[test]
     fn test_exit_codes() {
-        assert_eq!(PowerSauceError::InvalidProfile("x".to_string()).exit_code(), 2);
-        assert_eq!(PowerSauceError::DaemonUnavailable("x".to_string()).exit_code(), 3);
+        assert_eq!(
+            PowerSauceError::InvalidProfile("x".to_string()).exit_code(),
+            2
+        );
+        assert_eq!(
+            PowerSauceError::DaemonUnavailable("x".to_string()).exit_code(),
+            3
+        );
     }
 
     #[test]

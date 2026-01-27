@@ -25,6 +25,15 @@ First off, thank you for considering contributing to PowerSauce! It's people lik
 6. Push to the branch (`git push origin feature/amazing-feature`).
 7. Open a Pull Request.
 
+## Code of Conduct
+
+This project follows the Contributor Covenant Code of Conduct. By participating, you agree to
+uphold it. See `CODE_OF_CONDUCT.md`.
+
+## Security
+
+To report security issues, please follow `SECURITY.md` and avoid public disclosure.
+
 ## Development Environment
 
 

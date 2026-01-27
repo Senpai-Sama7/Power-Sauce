@@ -103,17 +103,14 @@ impl Scheduler {
     pub async fn request_profile(&self, profile: PowerProfile) -> Result<()> {
         // Check if D-Bus is available
         let client = self.client.as_ref().ok_or_else(|| {
-            PowerSauceError::DaemonUnavailable(
-                "power-profiles-daemon not available".to_string(),
-            )
+            PowerSauceError::DaemonUnavailable("power-profiles-daemon not available".to_string())
         })?;
 
         // Check hysteresis
         {
-            let last_change = self
-                .last_change
-                .lock()
-                .map_err(|_| PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string()))?;
+            let last_change = self.last_change.lock().map_err(|_| {
+                PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string())
+            })?;
             if let Some(last) = *last_change {
                 let elapsed = last.elapsed();
                 if elapsed < self.hysteresis {
@@ -126,16 +123,16 @@ impl Scheduler {
         }
 
         // Check if already at target profile (idempotent)
-        {
-            let last_profile = self
-                .last_profile
-                .lock()
-                .map_err(|_| PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string()))?;
-            if *last_profile == Some(profile) {
-                let current = client.get_active_profile().await?;
-                if current == profile {
-                    return Ok(());
-                }
+        let already_requested = {
+            let last_profile = self.last_profile.lock().map_err(|_| {
+                PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string())
+            })?;
+            *last_profile == Some(profile)
+        };
+        if already_requested {
+            let current = client.get_active_profile().await?;
+            if current == profile {
+                return Ok(());
             }
         }
 
@@ -144,17 +141,15 @@ impl Scheduler {
 
         // Update state
         {
-            let mut last_change = self
-                .last_change
-                .lock()
-                .map_err(|_| PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string()))?;
+            let mut last_change = self.last_change.lock().map_err(|_| {
+                PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string())
+            })?;
             *last_change = Some(Instant::now());
         }
         {
-            let mut last_profile = self
-                .last_profile
-                .lock()
-                .map_err(|_| PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string()))?;
+            let mut last_profile = self.last_profile.lock().map_err(|_| {
+                PowerSauceError::NotSupported("Scheduler state lock poisoned".to_string())
+            })?;
             *last_profile = Some(profile);
         }
 
@@ -197,7 +192,8 @@ impl MockClient {
     fn set_active_profile(&self, profile: PowerProfile) {
         if let Ok(mut guard) = self.current.lock() {
             *guard = profile;
-            self.set_calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.set_calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
     }
 
@@ -233,8 +229,14 @@ mod tests {
     async fn test_hysteresis_throttles() {
         let scheduler = Scheduler::new_with_mock(PowerProfile::Balanced, Duration::from_secs(60));
 
-        scheduler.request_profile(PowerProfile::Performance).await.unwrap();
-        let err = scheduler.request_profile(PowerProfile::PowerSaver).await.unwrap_err();
+        scheduler
+            .request_profile(PowerProfile::Performance)
+            .await
+            .unwrap();
+        let err = scheduler
+            .request_profile(PowerProfile::PowerSaver)
+            .await
+            .unwrap_err();
 
         assert!(matches!(err, PowerSauceError::Throttled(_, _)));
     }
@@ -243,10 +245,16 @@ mod tests {
     async fn test_idempotent_profile_set() {
         let scheduler = Scheduler::new_with_mock(PowerProfile::Balanced, Duration::from_secs(0));
 
-        scheduler.request_profile(PowerProfile::Balanced).await.unwrap();
+        scheduler
+            .request_profile(PowerProfile::Balanced)
+            .await
+            .unwrap();
         let calls_after_first = scheduler.mock_set_calls();
 
-        scheduler.request_profile(PowerProfile::Balanced).await.unwrap();
+        scheduler
+            .request_profile(PowerProfile::Balanced)
+            .await
+            .unwrap();
         let calls_after_second = scheduler.mock_set_calls();
 
         assert_eq!(calls_after_first, 1);

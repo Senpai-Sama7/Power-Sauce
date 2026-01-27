@@ -8,7 +8,21 @@ DIST_DIR="$ROOT_DIR/dist"
 
 cd "$ROOT_DIR"
 
-VERSION="$(rg "^version\\s*=\\s*\"(.+)\"$" Cargo.toml -r '$1')"
+VERSION="$(awk -F'\"' '/^version/ {print $2; exit}' Cargo.toml)"
+if [ -z "$VERSION" ]; then
+  echo "Error: failed to read version from Cargo.toml"
+  exit 1
+fi
+MAINTAINER_NAME="$(git config user.name || true)"
+MAINTAINER_EMAIL="$(git config user.email || true)"
+if [ -z "$MAINTAINER_NAME" ]; then
+  MAINTAINER_NAME="$(id -un)"
+fi
+if [ -z "$MAINTAINER_EMAIL" ]; then
+  HOSTNAME="$(hostname -f 2>/dev/null || hostname)"
+  MAINTAINER_EMAIL="$(id -un)@${HOSTNAME}"
+fi
+MAINTAINER="${MAINTAINER_NAME} <${MAINTAINER_EMAIL}>"
 ARCH="$(dpkg --print-architecture)"
 PKGNAME="powersauce"
 PKGDIR="$DIST_DIR/${PKGNAME}_${VERSION}_${ARCH}"
@@ -44,7 +58,7 @@ if [ ! -f "$ROOT_DIR/debian/control" ]; then
 Source: ${PKGNAME}
 Section: utils
 Priority: optional
-Maintainer: PowerSauce Contributors <noreply@powersauce.local>
+Maintainer: ${MAINTAINER}
 Standards-Version: 4.6.2
 
 Package: ${PKGNAME}
@@ -114,7 +128,7 @@ Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: ${ARCH}
-Maintainer: PowerSauce Contributors <noreply@powersauce.local>
+Maintainer: ${MAINTAINER}
 Depends: ${DEPS}
 Description: Linux power management (CLI/TUI/GUI) for power profiles
  PowerSauce provides a CLI, TUI, and GTK4 GUI to inspect CPU/battery status

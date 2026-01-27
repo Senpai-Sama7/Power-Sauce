@@ -71,7 +71,11 @@ impl App {
     }
 
     fn prev_tab(&mut self) {
-        self.current_tab = if self.current_tab == 0 { 2 } else { self.current_tab - 1 };
+        self.current_tab = if self.current_tab == 0 {
+            2
+        } else {
+            self.current_tab - 1
+        };
     }
 
     fn next_profile(&mut self) {
@@ -80,12 +84,20 @@ impl App {
     }
 
     fn prev_profile(&mut self) {
-        self.selected_profile = if self.selected_profile == 0 { 2 } else { self.selected_profile - 1 };
+        self.selected_profile = if self.selected_profile == 0 {
+            2
+        } else {
+            self.selected_profile - 1
+        };
         self.profile_state.select(Some(self.selected_profile));
     }
 
     fn apply_profile(&mut self) {
-        let profiles = [PowerProfile::PowerSaver, PowerProfile::Balanced, PowerProfile::Performance];
+        let profiles = [
+            PowerProfile::PowerSaver,
+            PowerProfile::Balanced,
+            PowerProfile::Performance,
+        ];
         let profile = profiles[self.selected_profile];
 
         match self.runtime.block_on(self.powersauce.set_profile(profile)) {
@@ -97,7 +109,6 @@ impl App {
             }
         }
     }
-
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -200,7 +211,11 @@ fn ui(f: &mut Frame, app: &mut App) {
 
 fn render_header(f: &mut Frame, area: Rect) {
     let header = Paragraph::new("⚡ PowerSauce - Linux Power Management")
-        .style(Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD))
+        .style(
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
+        )
         .alignment(Alignment::Center)
         .block(
             Block::default()
@@ -260,7 +275,9 @@ fn render_overview(f: &mut Frame, area: Rect, app: &App) {
             ),
         ),
         None => {
-            let error_msg = app.current_status.as_ref()
+            let error_msg = app
+                .current_status
+                .as_ref()
                 .and_then(|s| s.profile_error.as_deref())
                 .unwrap_or("power-profiles-daemon not available");
             (
@@ -313,7 +330,11 @@ fn render_overview(f: &mut Frame, area: Rect, app: &App) {
                 "{}% - {} | AC: {}",
                 capacity,
                 info.status,
-                if info.ac_online { "Connected" } else { "Disconnected" }
+                if info.ac_online {
+                    "Connected"
+                } else {
+                    "Disconnected"
+                }
             ));
         f.render_widget(gauge, left_chunks[1]);
     }
@@ -402,7 +423,13 @@ fn render_cpu_details(f: &mut Frame, area: Rect, app: &App) {
             )
             .gauge_style(
                 Style::default()
-                    .fg(if percent > 80 { Color::Red } else if percent > 50 { Color::Yellow } else { Color::Green })
+                    .fg(if percent > 80 {
+                        Color::Red
+                    } else if percent > 50 {
+                        Color::Yellow
+                    } else {
+                        Color::Green
+                    })
                     .bg(Color::DarkGray),
             )
             .percent(percent.min(100))
@@ -441,13 +468,12 @@ fn render_cpu_details(f: &mut Frame, area: Rect, app: &App) {
             ]));
         }
 
-        let details_widget = Paragraph::new(details)
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .border_type(BorderType::Rounded)
-                    .title(" CPU Details "),
-            );
+        let details_widget = Paragraph::new(details).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" CPU Details "),
+        );
         f.render_widget(details_widget, chunks[1]);
     }
 }
@@ -469,10 +495,12 @@ fn render_profile_selector(f: &mut Frame, area: Rect, app: &mut App) {
         .iter()
         .enumerate()
         .map(|(i, (name, profile, color))| {
-            let is_current = current_profile.map_or(false, |p| *profile == p);
+            let is_current = current_profile == Some(*profile);
             let marker = if is_current { " ● " } else { "   " };
             let style = if i == app.selected_profile {
-                Style::default().fg(*color).add_modifier(Modifier::BOLD | Modifier::REVERSED)
+                Style::default()
+                    .fg(*color)
+                    .add_modifier(Modifier::BOLD | Modifier::REVERSED)
             } else if is_current {
                 Style::default().fg(*color).add_modifier(Modifier::BOLD)
             } else {
@@ -496,16 +524,21 @@ fn render_profile_selector(f: &mut Frame, area: Rect, app: &mut App) {
     f.render_stateful_widget(list, chunks[0], &mut app.profile_state);
 
     // Description panel
-    let selected_profile = [PowerProfile::PowerSaver, PowerProfile::Balanced, PowerProfile::Performance]
-        [app.selected_profile];
-    
+    let selected_profile = [
+        PowerProfile::PowerSaver,
+        PowerProfile::Balanced,
+        PowerProfile::Performance,
+    ][app.selected_profile];
+
     let desc_text = vec![
         Line::from(""),
         Line::from(vec![
             Span::styled("  Selected: ", Style::default().fg(Color::Gray)),
             Span::styled(
                 format!("{}", selected_profile),
-                Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
             ),
         ]),
         Line::from(""),

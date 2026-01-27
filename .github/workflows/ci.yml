@@ -25,6 +25,16 @@ jobs:
             libdbus-1-dev \
             pkg-config
 
+      - name: Install Rust components
+        run: |
+          rustup component add rustfmt clippy
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Lint
+        run: cargo clippy --all-features -- -D warnings
+
       - name: Build
         run: cargo build --verbose --all-features
 

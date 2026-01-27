@@ -93,10 +93,10 @@ async fn cmd_status() -> Result<(), PowerSauceError> {
 async fn cmd_set_profile(profile_name: &str) -> Result<(), PowerSauceError> {
     let profile: PowerProfile = profile_name.parse()?;
     let ps = PowerSauce::new().await?;
-    
+
     println!("Requesting profile change to '{}'...", profile);
     ps.set_profile(profile).await?;
-    
+
     // Verify the change
     match ps.try_get_profile().await? {
         Some(current) if current == profile => {
@@ -109,6 +109,6 @@ async fn cmd_set_profile(profile_name: &str) -> Result<(), PowerSauceError> {
             println!("ℹ Profile change requested via sysfs fallback (D-Bus unavailable)");
         }
     }
-    
+
     Ok(())
 }

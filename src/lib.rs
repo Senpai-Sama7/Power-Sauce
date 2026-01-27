@@ -165,19 +165,45 @@ pub struct SystemStatus {
 
 impl std::fmt::Display for SystemStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(f, "╔══════════════════════════════════════════════════════╗")?;
-        writeln!(f, "║           PowerSauce System Status                   ║")?;
-        writeln!(f, "╠══════════════════════════════════════════════════════╣")?;
+        writeln!(
+            f,
+            "╔══════════════════════════════════════════════════════╗"
+        )?;
+        writeln!(
+            f,
+            "║           PowerSauce System Status                   ║"
+        )?;
+        writeln!(
+            f,
+            "╠══════════════════════════════════════════════════════╣"
+        )?;
         let profile_label = self
             .current_profile
             .map(|p| p.to_string())
             .unwrap_or_else(|| "unavailable".to_string());
         writeln!(f, "║ Power Profile: {:38} ║", profile_label)?;
-        writeln!(f, "╠══════════════════════════════════════════════════════╣")?;
-        writeln!(f, "║ CPU Information                                      ║")?;
-        writeln!(f, "╟──────────────────────────────────────────────────────╢")?;
-        writeln!(f, "║   Driver:      {:38} ║", self.cpu_info.driver.as_deref().unwrap_or("unknown"))?;
-        writeln!(f, "║   Governor:    {:38} ║", self.cpu_info.governor.as_deref().unwrap_or("unknown"))?;
+        writeln!(
+            f,
+            "╠══════════════════════════════════════════════════════╣"
+        )?;
+        writeln!(
+            f,
+            "║ CPU Information                                      ║"
+        )?;
+        writeln!(
+            f,
+            "╟──────────────────────────────────────────────────────╢"
+        )?;
+        writeln!(
+            f,
+            "║   Driver:      {:38} ║",
+            self.cpu_info.driver.as_deref().unwrap_or("unknown")
+        )?;
+        writeln!(
+            f,
+            "║   Governor:    {:38} ║",
+            self.cpu_info.governor.as_deref().unwrap_or("unknown")
+        )?;
         if let Some(cur) = self.cpu_info.cur_freq_mhz {
             writeln!(f, "║   Current:     {:34} MHz ║", cur)?;
         }
@@ -188,26 +214,54 @@ impl std::fmt::Display for SystemStatus {
             writeln!(f, "║   Max Freq:    {:34} MHz ║", max)?;
         }
         if !self.cpu_info.available_governors.is_empty() {
-            writeln!(f, "║   Governors:   {:38} ║", self.cpu_info.available_governors.join(", "))?;
+            writeln!(
+                f,
+                "║   Governors:   {:38} ║",
+                self.cpu_info.available_governors.join(", ")
+            )?;
         }
         if let Some(epp) = &self.cpu_info.energy_perf_preference {
             writeln!(f, "║   EPP:         {:38} ║", epp)?;
         }
-        writeln!(f, "╠══════════════════════════════════════════════════════╣")?;
-        writeln!(f, "║ Battery Information                                  ║")?;
-        writeln!(f, "╟──────────────────────────────────────────────────────╢")?;
-        writeln!(f, "║   AC Online:   {:38} ║", if self.battery_info.ac_online { "Yes" } else { "No" })?;
+        writeln!(
+            f,
+            "╠══════════════════════════════════════════════════════╣"
+        )?;
+        writeln!(
+            f,
+            "║ Battery Information                                  ║"
+        )?;
+        writeln!(
+            f,
+            "╟──────────────────────────────────────────────────────╢"
+        )?;
+        writeln!(
+            f,
+            "║   AC Online:   {:38} ║",
+            if self.battery_info.ac_online {
+                "Yes"
+            } else {
+                "No"
+            }
+        )?;
         if let Some(cap) = self.battery_info.capacity_percent {
             writeln!(f, "║   Capacity:    {:36} % ║", cap)?;
         }
-        writeln!(f, "║   Status:      {:38} ║", format!("{}", self.battery_info.status))?;
+        writeln!(
+            f,
+            "║   Status:      {:38} ║",
+            format!("{}", self.battery_info.status)
+        )?;
         if let Some(health) = &self.battery_info.health {
             writeln!(f, "║   Health:      {:38} ║", health)?;
         }
         if let Some(cycles) = self.battery_info.cycle_count {
             writeln!(f, "║   Cycles:      {:38} ║", cycles)?;
         }
-        writeln!(f, "╚══════════════════════════════════════════════════════╝")?;
+        writeln!(
+            f,
+            "╚══════════════════════════════════════════════════════╝"
+        )?;
         if let Some(ref err) = self.profile_error {
             writeln!(f, "Note: power profile unavailable ({})", err)?;
         }

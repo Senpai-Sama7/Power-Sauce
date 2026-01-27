@@ -31,12 +31,19 @@ fn cli_set_profile_sysfs_fallback() {
     let policy = sys_cpu.join("cpu0/cpufreq");
     fs::create_dir_all(&policy).unwrap();
 
-    fs::write(policy.join("scaling_available_governors"), "powersave performance\n").unwrap();
+    fs::write(
+        policy.join("scaling_available_governors"),
+        "powersave performance\n",
+    )
+    .unwrap();
     fs::write(policy.join("scaling_governor"), "powersave\n").unwrap();
 
     let output = Command::new(env!("CARGO_BIN_EXE_powersauce"))
         .env("POWERSAUCE_DISABLE_DBUS", "1")
-        .env("POWERSAUCE_SYSFS_BASE", sys_cpu.to_string_lossy().to_string())
+        .env(
+            "POWERSAUCE_SYSFS_BASE",
+            sys_cpu.to_string_lossy().to_string(),
+        )
         .arg("set-profile")
         .arg("performance")
         .output()

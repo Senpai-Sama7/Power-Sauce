@@ -12,11 +12,12 @@ All notable changes to this project will be documented in this file.
 - amd-pstate-epp driver support and monitoring.
 - Hysteresis scheduler to prevent profile thrashing.
 - Docker-based AppImage packaging pipeline.
+- Debian package build script.
 - Test helpers for mocking sysfs and D-Bus.
 - GitHub Actions CI workflow.
 
 ### Fixed
 
 - Robust D-Bus error handling when the daemon is unavailable.
-- Atomic status fetching in UIs for better responsiveness.
-- GUI synchronization with external profile changes.
+- Safer TUI startup/teardown to avoid terminal corruption.
+- Clear GUI error handling and status updates.
