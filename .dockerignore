@@ -1,0 +1,8 @@
+target/
+.git/
+.cargo/
+*.AppImage
+dist/
+Dockerfile
+package.sh
+install.sh

@@ -1,0 +1,55 @@
+[package]
+name = "powersauce"
+version = "0.1.0"
+edition = "2021"
+description = "A Linux CLI tool for CPU performance and battery management"
+authors = ["PowerSauce Contributors"]
+license = "MIT"
+repository = "https://github.com/example/powersauce"
+keywords = ["linux", "power", "battery", "cpu", "performance"]
+categories = ["command-line-utilities", "hardware-support"]
+
+[features]
+default = ["cli"]
+cli = []
+tui = ["ratatui", "crossterm"]
+gui = ["gtk4", "glib", "gio"]
+
+[dependencies]
+# D-Bus integration for power-profiles-daemon
+zbus = { version = "4", default-features = false, features = ["tokio"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }
+
+# Error handling
+thiserror = "1"
+
+# TUI dependencies (optional)
+ratatui = { version = "0.28", optional = true }
+crossterm = { version = "0.28", optional = true }
+
+# GUI dependencies (optional)
+gtk4 = { version = "0.9", optional = true }
+glib = { version = "0.20", optional = true }
+gio = { version = "0.20", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[[bin]]
+name = "powersauce"
+path = "src/main.rs"
+
+[[bin]]
+name = "powersauce-tui"
+path = "src/bin/tui.rs"
+required-features = ["tui"]
+
+[[bin]]
+name = "powersauce-gui"
+path = "src/bin/gui.rs"
+required-features = ["gui"]

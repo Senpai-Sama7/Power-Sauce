@@ -1,0 +1,25 @@
+[Desktop Entry]
+Name=PowerSauce
+GenericName=Power Management
+Comment=Control CPU performance and battery power profiles
+Exec=powersauce-gui
+Icon=powersauce
+Terminal=false
+Type=Application
+Categories=System;HardwareSettings;Utility;
+Keywords=power;battery;cpu;performance;profile;energy;
+StartupNotify=true
+StartupWMClass=powersauce-gui
+Actions=balanced;power-saver;performance;
+
+[Desktop Action balanced]
+Name=Set Balanced Profile
+Exec=powersauce set-profile balanced
+
+[Desktop Action power-saver]
+Name=Set Power Saver Profile
+Exec=powersauce set-profile power-saver
+
+[Desktop Action performance]
+Name=Set Performance Profile
+Exec=powersauce set-profile performance
