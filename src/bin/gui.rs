@@ -17,143 +17,118 @@ use tokio::sync::Mutex;
 const APP_ID: &str = "io.github.senpai_sama7.powersauce";
 const CSS: &str = r#"
 window {
-    background-color: #1a1a2e;
+    background-color: #0b0b14;
+    color: #e0e0e0;
 }
 
-.main-header {
-    background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
-    padding: 20px;
-    border-radius: 12px;
+.main-container {
+    padding: 16px;
+    background: radial-gradient(circle at top right, #1a1a2e 0%, #0b0b14 100%);
+}
+
+.glass-card {
+    background: rgba(26, 26, 46, 0.4);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 24px;
     margin: 10px;
 }
 
 .header-title {
-    color: #00d9ff;
-    font-size: 28px;
-    font-weight: bold;
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
 }
 
 .header-subtitle {
-    color: #a0a0a0;
+    color: rgba(255, 255, 255, 0.5);
     font-size: 14px;
-}
-
-.card {
-    background-color: #16213e;
-    border-radius: 12px;
-    padding: 20px;
-    margin: 8px;
+    margin-top: 4px;
 }
 
 .card-title {
     color: #ffffff;
-    font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
 }
 
 .stat-label {
-    color: #808080;
-    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
 }
 
 .stat-value {
     color: #ffffff;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.stat-value-primary {
-    color: #00d9ff;
-    font-size: 18px;
-    font-weight: bold;
+    font-size: 15px;
+    font-weight: 700;
 }
 
 .profile-button {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    color: #ffffff;
-    border: 2px solid #0f3460;
-    border-radius: 12px;
-    padding: 16px 24px;
-    font-size: 14px;
-    font-weight: 500;
-    transition: all 200ms ease;
-    min-height: 80px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 300ms ease;
+    min-height: 100px;
 }
 
 .profile-button:hover {
-    border-color: #00d9ff;
-    background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.3);
 }
 
 .profile-button.active {
-    border-color: #00d9ff;
-    background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
-    box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
-}
-
-.profile-power-saver {
-    border-color: #4ade80;
+    background: rgba(0, 242, 254, 0.1);
+    border-color: #00f2fe;
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.2);
 }
 
 .profile-power-saver.active {
-    border-color: #4ade80;
-    box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
-}
-
-.profile-balanced {
-    border-color: #fbbf24;
-}
-
-.profile-balanced.active {
-    border-color: #fbbf24;
-    box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
-}
-
-.profile-performance {
-    border-color: #f87171;
+    border-color: #00ff87;
+    background: rgba(0, 255, 135, 0.1);
 }
 
 .profile-performance.active {
-    border-color: #f87171;
-    box-shadow: 0 0 20px rgba(248, 113, 113, 0.3);
+    border-color: #ff0055;
+    background: rgba(255, 0, 85, 0.1);
 }
 
-.status-bar {
-    background-color: #0f0f1a;
-    padding: 8px 16px;
+levelbar trough {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    min-height: 12px;
+}
+
+levelbar block {
     border-radius: 8px;
-    margin: 8px;
+}
+
+.cpu-bar block.filled {
+    background: linear-gradient(to right, #00f2fe, #4facfe);
+}
+
+.battery-bar block.filled {
+    background: linear-gradient(to right, #b827fc, #2c16fa);
+}
+
+.status-indicator {
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .status-text {
-    color: #4ade80;
-    font-size: 12px;
+    color: #00ff87;
 }
 
 .status-error {
-    color: #f87171;
-    font-size: 12px;
-}
-
-.battery-gauge {
-    min-height: 24px;
-}
-
-.battery-low .battery-gauge trough {
-    background-color: rgba(248, 113, 113, 0.3);
-}
-
-.battery-medium .battery-gauge trough {
-    background-color: rgba(251, 191, 36, 0.3);
-}
-
-.battery-high .battery-gauge trough {
-    background-color: rgba(74, 222, 128, 0.3);
-}
-
-levelbar block.filled {
-    background-color: #00d9ff;
+    color: #ff0055;
 }
 "#;
 
@@ -227,6 +202,7 @@ fn build_ui(app: &Application) {
 
     // Main container
     let main_box = GtkBox::new(Orientation::Vertical, 0);
+    main_box.add_css_class("main-container");
 
     // Header
     let header = create_header();
@@ -304,13 +280,13 @@ fn build_ui(app: &Application) {
 
 fn create_header() -> GtkBox {
     let header_box = GtkBox::new(Orientation::Vertical, 4);
-    header_box.add_css_class("main-header");
+    header_box.set_margin_bottom(20);
 
     let title = Label::new(Some("⚡ PowerSauce"));
     title.add_css_class("header-title");
     title.set_halign(Align::Start);
 
-    let subtitle = Label::new(Some("Linux Power Management"));
+    let subtitle = Label::new(Some("Advanced Linux Power Intelligence"));
     subtitle.add_css_class("header-subtitle");
     subtitle.set_halign(Align::Start);
 
@@ -326,9 +302,7 @@ fn create_profile_section(
     status_label: Rc<Label>,
 ) -> (GtkBox, Rc<RefCell<Vec<Button>>>) {
     let section = GtkBox::new(Orientation::Vertical, 8);
-    section.add_css_class("card");
-    section.set_margin_top(10);
-    section.set_margin_bottom(10);
+    section.add_css_class("glass-card");
 
     let title = Label::new(Some("Power Profile"));
     title.add_css_class("card-title");
@@ -447,9 +421,9 @@ struct BatteryLabels {
 
 fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
     let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("card");
+    card.add_css_class("glass-card");
 
-    let title = Label::new(Some("🖥️ CPU Information"));
+    let title = Label::new(Some("🖥️ CPU TELEMETRY"));
     title.add_css_class("card-title");
     title.set_halign(Align::Start);
     card.append(&title);
@@ -465,7 +439,7 @@ fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
     freq_bar.set_min_value(0.0);
     freq_bar.set_max_value(100.0);
     freq_bar.set_hexpand(true);
-    freq_bar.add_css_class("battery-gauge");
+    freq_bar.add_css_class("cpu-bar");
     grid.attach(&freq_bar, 0, row, 2, 1);
     labels.borrow_mut().freq_bar = Some(freq_bar);
     row += 1;
@@ -508,9 +482,9 @@ fn create_cpu_card(labels: Rc<RefCell<CpuLabels>>) -> GtkBox {
 
 fn create_battery_card(labels: Rc<RefCell<BatteryLabels>>) -> GtkBox {
     let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("card");
+    card.add_css_class("glass-card");
 
-    let title = Label::new(Some("🔋 Battery Status"));
+    let title = Label::new(Some("🔋 BATTERY INTELLIGENCE"));
     title.add_css_class("card-title");
     title.set_halign(Align::Start);
     card.append(&title);
@@ -526,7 +500,7 @@ fn create_battery_card(labels: Rc<RefCell<BatteryLabels>>) -> GtkBox {
     battery_bar.set_min_value(0.0);
     battery_bar.set_max_value(100.0);
     battery_bar.set_hexpand(true);
-    battery_bar.add_css_class("battery-gauge");
+    battery_bar.add_css_class("battery-bar");
     grid.attach(&battery_bar, 0, row, 2, 1);
     labels.borrow_mut().battery_bar = Some(battery_bar);
     row += 1;
@@ -566,10 +540,10 @@ fn create_battery_card(labels: Rc<RefCell<BatteryLabels>>) -> GtkBox {
 
 fn create_status_bar() -> (GtkBox, Label) {
     let bar = GtkBox::new(Orientation::Horizontal, 8);
-    bar.add_css_class("status-bar");
-    bar.set_margin_top(10);
+    bar.add_css_class("glass-card");
+    bar.add_css_class("status-indicator");
 
-    let status = Label::new(Some("● System Ready"));
+    let status = Label::new(Some("● SYSTEM OPERATIONAL"));
     status.add_css_class("status-text");
 
     bar.append(&status);
