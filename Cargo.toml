@@ -31,7 +31,7 @@ crossterm = { version = "0.28", optional = true }
 # GUI dependencies (optional)
 gtk4 = { version = "0.9", optional = true }
 glib = { version = "0.20", optional = true }
-gio = { version = "0.20", optional = true }
+gio = { version = "0.21", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
